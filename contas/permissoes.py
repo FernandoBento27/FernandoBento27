@@ -23,21 +23,24 @@ def sessao_verificada(utilizador):
     return bool(verificar and verificar())
 
 
+def exigir_dois_factores_confirmados(utilizador):
+    """Levanta PermissionDenied se a conta não tem dois factores confirmados e verificados nesta sessão."""
+    if not TOTPDevice.objects.filter(user=utilizador, confirmed=True).exists():
+        raise PermissionDenied(
+            detail="Active a autenticação de dois factores para usar esta área.",
+            code="dois_factores_nao_configurados",
+        )
+    if not sessao_verificada(utilizador):
+        raise PermissionDenied(
+            detail="Introduza o código de dois factores para continuar.",
+            code="dois_factores_por_verificar",
+        )
+
+
 class DoisFactoresNecessarios(BasePermission):
     """Exige dois factores configurados e confirmados nesta sessão, quando o perfil o pede."""
 
     def has_permission(self, request, view):
-        utilizador = request.user
-        if not exige_dois_factores(utilizador):
-            return True
-        if not TOTPDevice.objects.filter(user=utilizador, confirmed=True).exists():
-            raise PermissionDenied(
-                detail="Active a autenticação de dois factores para usar esta área.",
-                code="dois_factores_nao_configurados",
-            )
-        if not sessao_verificada(utilizador):
-            raise PermissionDenied(
-                detail="Introduza o código de dois factores para continuar.",
-                code="dois_factores_por_verificar",
-            )
+        if exige_dois_factores(request.user):
+            exigir_dois_factores_confirmados(request.user)
         return True

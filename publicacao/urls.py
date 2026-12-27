@@ -11,4 +11,5 @@ urlpatterns = [
     path("versoes/<int:pk>/revisao/", views.RevisarVersaoView.as_view()),
     path("revisao/", views.FilaRevisaoView.as_view()),
     path("catalogo/", views.CatalogoView.as_view()),
+    path("categorias/", views.CategoriasView.as_view()),
 ]

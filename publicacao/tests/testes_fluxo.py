@@ -195,8 +195,11 @@ class ValidacoesDeEntradaTests(BaseFluxoTests):
         self.assertIn("limite", resposta.data["detail"])
 
     def test_icone_que_nao_e_imagem_e_recusado(self):
+        from publicacao.tests.apoio import categoria_de_teste
+
         dados = {
-            "nome": "Sem imagem", "descricao": "x", "politica_privacidade": "https://exemplo.ao/p",
+            "nome": "Sem imagem", "categoria": categoria_de_teste().pk, "descricao": "x",
+            "politica_privacidade": "https://exemplo.ao/p",
             "contacto_apoio": "apoio@exemplo.ao", "classificacao_etaria": 0, "preco_cent": 0,
             "icone": SimpleUploadedFile("icone.png", b"isto nao e uma imagem", content_type="image/png"),
         }

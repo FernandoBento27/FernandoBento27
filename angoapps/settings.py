@@ -40,12 +40,14 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "django.contrib.sessions",
+    "django.contrib.staticfiles",
     "rest_framework",
     "django_otp",
     "django_otp.plugins.otp_totp",
     "contas",
     "auditoria",
     "publicacao",
+    "catalogo",
 ]
 
 MIDDLEWARE = [
@@ -57,6 +59,24 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_otp.middleware.OTPMiddleware",
 ]
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+            ],
+        },
+    },
+]
+
+# Ficheiros estáticos do portal: CSS compilado e HTMX. Em produção, o Nginx serve esta pasta (fase 7).
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 ROOT_URLCONF = "angoapps.urls"
 WSGI_APPLICATION = "angoapps.wsgi.application"
@@ -131,6 +151,10 @@ SECURE_HSTS_SECONDS = 3600 if PRODUCAO else 0
 
 # Publicação e análise de APK (fase 3).
 ANGOAPPS_ARMAZENAMENTO = os.environ.get("ANGOAPPS_ARMAZENAMENTO", str(BASE_DIR / "armazenamento_privado"))
+# Ícones e capturas de ecrã são públicos, porque o catálogo os mostra a qualquer visitante (fase 4).
+ANGOAPPS_ARMAZENAMENTO_PUBLICO = os.environ.get(
+    "ANGOAPPS_ARMAZENAMENTO_PUBLICO", str(BASE_DIR / "armazenamento_publico")
+)
 ANGOAPPS_LIMITE_APK_MB = int(os.environ.get("ANGOAPPS_LIMITE_APK_MB", "200"))
 ANGOAPPS_FERRAMENTA_AAPT = os.environ.get("ANGOAPPS_FERRAMENTA_AAPT", "aapt2")
 ANGOAPPS_FERRAMENTA_APKSIGNER = os.environ.get("ANGOAPPS_FERRAMENTA_APKSIGNER", "apksigner")

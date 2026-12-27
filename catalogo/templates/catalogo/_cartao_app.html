@@ -1,0 +1,9 @@
+{% load formatos %}
+<li class="cartao flex gap-3">
+  <img src="{% url 'imagem' app.icone %}" alt="" width="64" height="64" loading="lazy" decoding="async" class="h-16 w-16 flex-none rounded-lg bg-fundo">
+  <div class="min-w-0">
+    <h3 class="font-semibold"><a class="underline-offset-4 hover:underline" href="{% url 'app_detalhe' app.pk %}">{{ app.nome }}</a></h3>
+    <p class="text-sm text-texto-suave">{{ app.categoria.nome }}</p>
+    <p class="text-sm font-medium">{% if app.preco is None %}Preço indisponível{% elif app.preco.valor_cent == 0 %}Gratuita{% else %}{{ app.preco.valor_cent|kwanzas }}{% endif %}</p>
+  </div>
+</li>

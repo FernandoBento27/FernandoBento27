@@ -14,11 +14,17 @@ from PIL import Image
 
 from analise.tests import fabrica
 from contas.tests.apoio import cliente_interno, criar_programador, entrar
+from publicacao.models import Categoria
 
 PROGRAMADOR_A = "programador-a@exemplo.ao"
 PROGRAMADOR_B = "programador-b@exemplo.ao"
 PRIVACIDADE = "https://exemplo.ao/privacidade"
 CONTACTO = "apoio@exemplo.ao"
+
+
+def categoria_de_teste():
+    categoria, _ = Categoria.objects.get_or_create(slug="ferramentas", defaults={"nome": "Ferramentas"})
+    return categoria
 
 
 def imagem(formato="PNG", tamanho=(512, 512)):
@@ -52,6 +58,7 @@ class BaseFluxoTests(TestCase):
         self.bd = self.escrever_bd([])
         self.enterContext(self.settings(
             ANGOAPPS_ARMAZENAMENTO=os.path.join(self.pasta, "armazenamento"),
+            ANGOAPPS_ARMAZENAMENTO_PUBLICO=os.path.join(self.pasta, "publico"),
             ANGOAPPS_CLAMAV_BD=self.bd,
         ))
 
@@ -79,14 +86,15 @@ class BaseFluxoTests(TestCase):
         criar_programador(email)
         return entrar(email)
 
-    def criar_app(self, cliente, nome="App de teste", icone=None):
+    def criar_app(self, cliente, nome="App de teste", icone=None, preco_cent=0):
         dados = {
             "nome": nome,
+            "categoria": categoria_de_teste().pk,
             "descricao": "Descrição de teste.",
             "politica_privacidade": PRIVACIDADE,
             "contacto_apoio": CONTACTO,
             "classificacao_etaria": 12,
-            "preco_cent": 0,
+            "preco_cent": preco_cent,
             "icone": icone or imagem(),
         }
         resposta = cliente.post("/api/publicacao/apps/", dados, format="multipart")

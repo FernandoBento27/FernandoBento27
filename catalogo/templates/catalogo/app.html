@@ -1,0 +1,102 @@
+{% extends "catalogo/base.html" %}
+{% load formatos %}
+{% block titulo %}{{ app.nome }} · AngoApps{% endblock %}
+{% block conteudo %}
+<p class="mb-4 text-sm"><a class="underline underline-offset-4" href="{% url 'pesquisa' %}">Voltar à pesquisa</a></p>
+<article aria-labelledby="nome-app">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <img src="{% url 'imagem' app.icone %}" alt="Ícone de {{ app.nome }}" width="96" height="96" decoding="async" class="h-24 w-24 flex-none rounded-2xl bg-superficie">
+    <div>
+      <h1 id="nome-app" class="text-2xl font-bold">{{ app.nome }}</h1>
+      <p class="text-texto-suave">{{ app.programador.nome }} · {{ app.categoria.nome }}</p>
+      {% if registo_confirmado %}<p class="mt-2"><span class="etiqueta">Pacote registado na Google</span></p>{% endif %}
+    </div>
+  </header>
+
+  <dl class="cartao mt-6 grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-3">
+    <div>
+      <dt class="text-texto-suave">Preço</dt>
+      <dd class="font-semibold">{% if preco is None %}Preço indisponível{% elif preco.valor_cent == 0 %}Gratuita{% else %}{{ preco.valor_cent|kwanzas }}{% endif %}</dd>
+    </div>
+    <div>
+      <dt class="text-texto-suave">Tamanho do download</dt>
+      <dd class="font-semibold">{{ versao.tamanho|tamanho_ficheiro|default:"Não indicado" }}</dd>
+    </div>
+    <div>
+      <dt class="text-texto-suave">Android mínimo</dt>
+      <dd class="font-semibold">{{ versao.sdk_minimo|android_minimo }}</dd>
+    </div>
+    <div>
+      <dt class="text-texto-suave">Versão</dt>
+      <dd class="font-semibold">{{ versao.numero_versao|default:"Não indicada" }}</dd>
+    </div>
+    <div>
+      <dt class="text-texto-suave">Classificação etária</dt>
+      <dd class="font-semibold">{{ app.get_classificacao_etaria_display }}</dd>
+    </div>
+    <div>
+      <dt class="text-texto-suave">Avaliação</dt>
+      <dd class="font-semibold">{% if media %}{{ media }} de 5 ({{ total }} {{ total|pluralize:"avaliação,avaliações" }}){% else %}Ainda sem avaliações{% endif %}</dd>
+    </div>
+  </dl>
+
+  {% if capturas %}
+  <section aria-labelledby="capturas-titulo" class="mt-8">
+    <h2 id="capturas-titulo" class="text-lg font-semibold">Capturas de ecrã</h2>
+    <ul class="mt-3 flex gap-3 overflow-x-auto pb-2">
+      {% for captura in capturas %}
+      <li class="flex-none"><img src="{% url 'imagem' captura.ficheiro %}" alt="Captura de ecrã {{ forloop.counter }} de {{ app.nome }}" loading="lazy" decoding="async" height="320" class="h-80 w-auto rounded-lg border border-fronteira/40 bg-superficie"></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="descricao-titulo" class="mt-8">
+    <h2 id="descricao-titulo" class="text-lg font-semibold">Descrição</h2>
+    <div class="mt-2 max-w-prose leading-relaxed">{{ app.descricao|linebreaks }}</div>
+  </section>
+
+  <section aria-labelledby="permissoes-titulo" class="mt-8">
+    <h2 id="permissoes-titulo" class="text-lg font-semibold">Permissões</h2>
+    {% if permissoes %}
+    <ul class="mt-2 space-y-2 text-sm">
+      {% for permissao in permissoes %}
+      <li><code class="text-texto-suave">{{ permissao.nome }}</code>{% if permissao.uso %} <span class="etiqueta">Sensível: {{ permissao.uso }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-2 text-texto-suave">Esta versão não pede permissões.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="contactos-titulo" class="mt-8">
+    <h2 id="contactos-titulo" class="text-lg font-semibold">Contactos</h2>
+    <ul class="mt-2 space-y-1 text-sm">
+      <li>Apoio: <a class="underline underline-offset-4" href="mailto:{{ app.contacto_apoio }}">{{ app.contacto_apoio }}</a></li>
+      <li>Política de privacidade: <a class="underline underline-offset-4" href="{{ app.politica_privacidade }}" rel="noopener noreferrer">{{ app.politica_privacidade }}</a></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="avaliacoes-titulo" class="mt-8">
+    <h2 id="avaliacoes-titulo" class="text-lg font-semibold">Avaliações</h2>
+    {% if avaliacoes %}
+    <ul class="mt-3 space-y-4">
+      {% for avaliacao in avaliacoes %}
+      <li class="cartao">
+        <p class="text-sm font-semibold">{{ avaliacao.estrelas }} de 5 estrelas <span class="font-normal text-texto-suave">· {{ avaliacao.criado_em|date:"d/m/Y" }}</span></p>
+        {% if avaliacao.texto %}<p class="mt-2">{{ avaliacao.texto|linebreaksbr }}</p>{% endif %}
+        {% if avaliacao.resposta %}
+        <div class="mt-3 border-l-4 border-primaria pl-3 text-sm">
+          <p class="font-semibold">Resposta do programador · {{ avaliacao.resposta.criado_em|date:"d/m/Y" }}</p>
+          <p class="mt-1">{{ avaliacao.resposta.texto|linebreaksbr }}</p>
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-2 text-texto-suave">Ainda não há avaliações para esta app.</p>
+    {% endif %}
+  </section>
+</article>
+{% endblock %}

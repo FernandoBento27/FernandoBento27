@@ -1,5 +1,4 @@
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -7,11 +6,16 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contas.perfis import perfis_de, tem_capacidade
-from contas.permissoes import DoisFactoresNecessarios, pode
-from publicacao import servicos
+from contas.permissoes import DoisFactoresNecessarios, exigir_dois_factores_confirmados, pode
+from publicacao import consultas, servicos
 from publicacao.estados import Estado
 from publicacao.models import App, VersaoApp
-from publicacao.serializers import AppCriarSerializer, RevisaoSerializer
+from publicacao.serializers import (
+    AppCriarSerializer,
+    CategoriaCriarSerializer,
+    CategoriaSerializer,
+    RevisaoSerializer,
+)
 from publicacao.servicos import DadosInvalidos, OperacaoInvalida
 
 
@@ -25,11 +29,8 @@ def _erro(erro):
 
 
 def _preco_atual(app):
-    hoje = timezone.localdate()
-    for preco in app.precos.all():
-        if preco.valido_de <= hoje and (preco.valido_ate is None or preco.valido_ate >= hoje):
-            return preco.valor_cent
-    return None
+    preco = consultas.preco_atual(app)
+    return preco.valor_cent if preco else None
 
 
 def _app_dados(app):
@@ -88,6 +89,9 @@ class AppsView(APIView):
         serializer = AppCriarSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         capturas = request.FILES.getlist("capturas")
+        if serializer.validated_data["preco_cent"] > 0:
+            # Uma app paga exige dois factores já na criação, e não só depois dela.
+            exigir_dois_factores_confirmados(request.user)
         try:
             app = servicos.criar_app(
                 request.user.perfil_programador,
@@ -194,25 +198,43 @@ class CatalogoView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        versoes = (
-            VersaoApp.objects.filter(estado=Estado.PUBLICADA)
-            .select_related("app")
-            .order_by("app_id", "-version_code", "-publicada_em")
-        )
-        atuais = {}
-        for versao in versoes:
-            atuais.setdefault(versao.app_id, versao)
-        return Response([
-            {
-                "id": versao.app.pk,
-                "nome": versao.app.nome,
-                "descricao": versao.app.descricao,
-                "classificacao_etaria": versao.app.classificacao_etaria,
-                "preco_cent": _preco_atual(versao.app),
+        resposta = []
+        for app in consultas.apps_no_catalogo().order_by("-publicada_em", "-id"):
+            versao = consultas.versao_publicada(app)
+            if versao is None:
+                continue
+            resposta.append({
+                "id": app.pk,
+                "nome": app.nome,
+                "descricao": app.descricao,
+                "classificacao_etaria": app.classificacao_etaria,
+                "preco_cent": _preco_atual(app),
                 "nome_pacote": versao.nome_pacote,
                 "versao": versao.numero_versao,
                 "version_code": versao.version_code,
                 "tamanho": versao.tamanho,
-            }
-            for versao in atuais.values()
-        ])
+            })
+        return Response(resposta)
+
+
+class CategoriasView(APIView):
+    """Lista as categorias activas. Criar uma categoria exige a capacidade do administrador e dois factores."""
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [pode("gerir_categorias")(), DoisFactoresNecessarios()]
+
+    def get(self, request):
+        return Response(CategoriaSerializer(consultas.categorias_ativas(), many=True).data)
+
+    def post(self, request):
+        serializer = CategoriaCriarSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            categoria = servicos.criar_categoria(
+                serializer.validated_data, request.user, origem=_origem(request)
+            )
+        except OperacaoInvalida as erro:
+            return _erro(erro)
+        return Response(CategoriaSerializer(categoria).data, status=status.HTTP_201_CREATED)

@@ -5,3 +5,6 @@ __pycache__/
 .env
 *.sqlite3
 armazenamento_privado/
+armazenamento_publico/
+staticfiles/
+frontend/node_modules/

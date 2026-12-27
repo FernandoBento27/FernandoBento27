@@ -20,15 +20,33 @@ class RegistoGoogle(models.TextChoices):
     CONFIRMADO_PELO_REVISOR = "confirmado_pelo_revisor", "Confirmado pelo revisor"
 
 
+class Categoria(models.Model):
+    """Categoria do catálogo. Só o administrador cria ou desactiva categorias."""
+
+    nome = models.CharField(max_length=60, unique=True)
+    slug = models.SlugField(max_length=60, unique=True)
+    ativa = models.BooleanField(default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "categoria"
+        verbose_name_plural = "categorias"
+
+    def __str__(self):
+        return self.nome
+
+
 class App(models.Model):
     programador = models.ForeignKey("contas.PerfilProgramador", on_delete=models.PROTECT, related_name="apps")
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name="apps")
     tipo = models.CharField(max_length=10, choices=TipoApp.choices, default=TipoApp.APK)
     nome = models.CharField(max_length=80)
     descricao = models.TextField(max_length=4000)
     politica_privacidade = models.URLField(max_length=300)
     contacto_apoio = models.EmailField(max_length=254)
     classificacao_etaria = models.PositiveSmallIntegerField(choices=CLASSIFICACOES_ETARIAS)
-    icone = models.CharField(max_length=255, help_text="Chave no armazenamento privado, em WebP.")
+    icone = models.CharField(max_length=255, help_text="Chave no armazenamento público, em WebP.")
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -42,7 +60,7 @@ class App(models.Model):
 
 class CapturaEcra(models.Model):
     app = models.ForeignKey(App, on_delete=models.CASCADE, related_name="capturas")
-    ficheiro = models.CharField(max_length=255, help_text="Chave no armazenamento privado, em WebP.")
+    ficheiro = models.CharField(max_length=255, help_text="Chave no armazenamento público, em WebP.")
     ordem = models.PositiveSmallIntegerField()
 
     class Meta:

@@ -5,12 +5,13 @@ Cada operação que muda o estado de uma versão regista-se na auditoria.
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from auditoria import servicos as auditoria
 from publicacao import armazenamento, imagens
 from publicacao.estados import Estado, mudar_estado
-from publicacao.models import App, CapturaEcra, Preco, Revisao, RegistoGoogle, VersaoApp
+from publicacao.models import App, Categoria, CapturaEcra, Preco, Revisao, RegistoGoogle, VersaoApp
 from publicacao.tasks import analisar_versao
 
 MAXIMO_CAPTURAS = 8
@@ -25,6 +26,16 @@ class DadosInvalidos(OperacaoInvalida):
     """Os dados enviados não cumprem a regra. A API responde 400."""
 
 
+def criar_categoria(dados, administrador, origem=""):
+    """Cria uma categoria do catálogo. O nome e o identificador não podem repetir-se."""
+    if Categoria.objects.filter(Q(nome__iexact=dados["nome"]) | Q(slug=dados["slug"])).exists():
+        raise OperacaoInvalida("Já existe uma categoria com este nome ou este identificador.")
+    with transaction.atomic():
+        categoria = Categoria.objects.create(nome=dados["nome"], slug=dados["slug"], ativa=dados["ativa"])
+        auditoria.registar("criar_categoria", actor=administrador, objecto=f"Categoria:{categoria.pk}", origem=origem)
+    return categoria
+
+
 def criar_app(perfil, dados, icone, capturas, origem=""):
     """Cria a app com o ícone, as capturas e o preço inicial. As imagens são validadas antes de gravar."""
     if len(capturas) > MAXIMO_CAPTURAS:
@@ -35,9 +46,11 @@ def criar_app(perfil, dados, icone, capturas, origem=""):
     except imagens.ImagemInvalida as erro:
         raise DadosInvalidos(str(erro))
 
+    preco_cent = dados.get("preco_cent", 0)
     with transaction.atomic():
         app = App.objects.create(
             programador=perfil,
+            categoria=dados["categoria"],
             nome=dados["nome"],
             descricao=dados["descricao"],
             politica_privacidade=dados["politica_privacidade"],
@@ -45,10 +58,15 @@ def criar_app(perfil, dados, icone, capturas, origem=""):
             classificacao_etaria=dados["classificacao_etaria"],
             icone=armazenamento.guardar_imagem(icone_webp, "icones"),
         )
-        Preco.objects.create(app=app, valor_cent=dados.get("preco_cent", 0), valido_de=timezone.localdate())
+        Preco.objects.create(app=app, valor_cent=preco_cent, valido_de=timezone.localdate())
         for ordem, conteudo in enumerate(capturas_webp, start=1):
             CapturaEcra.objects.create(app=app, ficheiro=armazenamento.guardar_imagem(conteudo, "capturas"), ordem=ordem)
         auditoria.registar("criar_app", actor=perfil.utilizador, objecto=f"App:{app.pk}", origem=origem)
+        if preco_cent > 0 and not perfil.tem_apps_pagas:
+            # A partir daqui a conta fica sujeita aos dois factores em todas as áreas de programador (RF-18).
+            perfil.tem_apps_pagas = True
+            perfil.save(update_fields=["tem_apps_pagas"])
+            auditoria.registar("ativar_apps_pagas", actor=perfil.utilizador, objecto=f"PerfilProgramador:{perfil.pk}", origem=origem)
     return app
 
 

@@ -1,0 +1,19 @@
+{% if pagina.paginator.count == 0 %}
+<p class="text-texto-suave">Nenhuma app corresponde a esta pesquisa. Tente outro nome ou escolha outra categoria.</p>
+{% else %}
+<p class="text-sm text-texto-suave">{{ pagina.paginator.count }} {{ pagina.paginator.count|pluralize:"app,apps" }} encontrada{{ pagina.paginator.count|pluralize:"s" }}.</p>
+<ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+  {% for app in pagina %}{% include "catalogo/_cartao_app.html" with app=app %}{% endfor %}
+</ul>
+{% if pagina.has_other_pages %}
+<nav aria-label="Páginas de resultados" class="mt-6 flex items-center justify-between gap-3 text-sm">
+  {% if pagina.has_previous %}
+  <a class="botao" href="?{{ query_base }}&amp;pagina={{ pagina.previous_page_number }}" hx-get="?{{ query_base }}&amp;pagina={{ pagina.previous_page_number }}" hx-target="#resultados" hx-push-url="true">Anterior</a>
+  {% else %}<span></span>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}
+  <a class="botao" href="?{{ query_base }}&amp;pagina={{ pagina.next_page_number }}" hx-get="?{{ query_base }}&amp;pagina={{ pagina.next_page_number }}" hx-target="#resultados" hx-push-url="true">Seguinte</a>
+  {% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endif %}

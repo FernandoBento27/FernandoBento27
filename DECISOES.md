@@ -141,3 +141,59 @@ Motivo: o prompt não define dimensões. A validação aceita PNG, JPEG e WebP, 
 ## Fila imediata fora de produção
 
 Motivo: em desenvolvimento e em teste, a tarefa Celery corre de forma imediata, sem Redis. Em produção, a aplicação exige ANGOAPPS_REDIS_URL e um worker Celery ligado a essa fila.
+
+## Visibilidade no catálogo
+
+Motivo: uma app aparece no catálogo quando tem uma versão publicada e nenhuma versão suspensa. A suspensão de uma versão retira a app inteira, porque a versão anterior pode conter o mesmo problema. A regra fica em `publicacao/consultas.py`. A API do catálogo da fase 3 olhava só para a versão publicada, e por isso mostrava apps com outra versão suspensa. Corrigido nesta fase.
+
+## "Programador verificado" lido como registo na Google
+
+Motivo: o RF-02 pede a indicação de programador verificado, mas a verificação de identidade com BI ou documento da empresa ainda não existe. A página mostra "Pacote registado na Google" quando o registo está confirmado. Quando a verificação de identidade existir, a página mostra as duas coisas. Esta leitura é minha e tem de ser confirmada.
+
+## Instalação registada só pelo serviço
+
+Motivo: o RF-06 exige que só quem instalou avalie. A app Android (fase 5) é quem cria o registo de instalação. Até lá, o serviço `registar_instalacao` é o único caminho, e os testes usam-no. Por isso, nenhum utilizador real pode avaliar uma app antes da fase 5.
+
+## Motivos de denúncia provisórios
+
+Motivo: o RF-08 pede um motivo escolhido de uma lista, mas a fase 1 não define a lista. Usei seis motivos: malware, descrição enganosa, conteúdo ilegal ou ofensivo, recolha de dados sem aviso, violação de direitos de autor ou de marca, e outro. A lista fica a confirmar.
+
+## Avaliações sem identidade do autor
+
+Motivo: a lista pública de avaliações mostra estrelas, texto e data. Não mostra quem avaliou, porque o catálogo recolhe só os dados necessários. Falta decidir se o programador vê o autor de cada avaliação.
+
+## Denúncias e avaliações fora da auditoria
+
+Motivo: avaliações e denúncias são conteúdo de utilizadores, não alterações de configuração. Registá-las na auditoria encheria o registo sem ganho para a revisão. A auditoria regista a criação de categorias e a activação das apps pagas.
+
+## Ícones e capturas em pasta pública
+
+Motivo: ícones e capturas são mostrados a qualquer visitante, e os APK não podem ser. Os ícones e as capturas ficam em `ANGOAPPS_ARMAZENAMENTO_PUBLICO`. Os APK continuam em `ANGOAPPS_ARMAZENAMENTO`. Nesta fase a própria aplicação entrega a pasta pública. A fase 7 deve pôr o Nginx a entregá-la.
+
+## Migração 0002 exige tabela de apps vazia
+
+Motivo: a categoria é obrigatória em cada app e não tem valor por omissão. A base de desenvolvimento não tinha apps, e não existe base de produção. Se houver apps antes de a migração correr, a base recusa-a, e as apps precisam de categoria antes.
+
+## Orçamento de 300 KB medido sem compressão
+
+Motivo: o prompt fixa 300 KB na primeira visita à página inicial. Meço o HTML, o CSS e o JavaScript em bytes sem compressão, que é o pior caso. As imagens ficam fora da conta porque têm carregamento tardio. Medido num navegador: 71 040 bytes, contra 307 200 bytes de limite (300 KB em KiB).
+
+## Tailwind e HTMX fixados e reconstruídos com npm
+
+Motivo: o portal precisa de CSS e de HTMX. Fixei o Tailwind CSS 3.4.19 e o HTMX 2.0.11, e os ficheiros gerados ficam no repositório. O Node só é necessário para reconstruir o CSS, com `npm run construir` em `frontend/`. Escolhi o Tailwind 3 porque a configuração num ficheiro é o formato mais estável.
+
+## Paleta com teste de contraste
+
+Motivo: o prompt pede contraste WCAG AA. Um teste lê as cores de `frontend/tailwind.config.js` e calcula o contraste pela fórmula do WCAG 2.x. Um par de texto abaixo de 4,5:1 faz o teste falhar.
+
+## Níveis de API do Android escritos à mão
+
+Motivo: a página mostra a versão mínima do Android a partir do número de API. A tabela dos níveis 21 a 36 foi escrita à mão, a partir das versões do Android que conheço. Não a confirmei online, porque o domínio da documentação do Android não está na lista de acesso do proxy. Confirmar antes da publicação.
+
+## Correcção à fase 3: apps pagas e dois factores
+
+Motivo: a flag `tem_apps_pagas` dizia que passava a verdadeiro na fase 3, mas nenhum código a activava. A exigência de dois factores para programadores de apps pagas (RF-18) não se aplicava. Agora criar uma app com preço acima de zero exige dois factores confirmados e verificados nesta sessão, e activa a flag. A exigência não se desfaz depois.
+
+## Escrita no catálogo pela API nesta fase
+
+Motivo: o portal ainda não tem páginas de entrada nem de registo. Avaliações e denúncias são feitas pela API, com sessão já criada. As páginas de entrada ficam para uma fase posterior, e até lá o utilizador não as tem no portal.

@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-fundo text-texto;
+  }
+}
+
+@layer components {
+  .botao {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md bg-primaria px-4 py-2 font-semibold text-white hover:bg-primaria-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-primaria/40;
+  }
+  .campo {
+    @apply min-h-11 w-full rounded-md border border-fronteira bg-superficie px-3 py-2 text-texto focus:outline-none focus-visible:ring-4 focus-visible:ring-primaria/40;
+  }
+  .cartao {
+    @apply rounded-lg border border-fronteira/40 bg-superficie p-4;
+  }
+  .etiqueta {
+    @apply inline-block rounded bg-fundo px-2 py-0.5 text-sm font-medium text-destaque;
+  }
+}
