@@ -85,3 +85,59 @@ Motivo: permitem detectar ataques a uma conta. São dados pessoais, e o prazo de
 ## IBAN validado só pelo formato
 
 Motivo: o formato angolano é AO seguido de 23 dígitos, com 25 caracteres no total. A validação não verifica o dígito de controlo, porque o algoritmo ainda não foi confirmado com o banco. Até essa confirmação, um IBAN com formato certo e dígitos errados passa.
+
+## Worker de análise separado, verificações da loja na aplicação
+
+Motivo: o prompt exige que a análise nunca execute o APK no servidor principal. O worker (`analise/`) corre num processo à parte, com ambiente mínimo, e não importa o Django. Lê o ficheiro com as ferramentas e devolve um relatório em JSON. A aplicação grava o relatório e aplica os passos 4, 5, 6 e 9, que precisam de dados da loja. O isolamento de rede e de base de dados fica para a fase 7, num contentor próprio. Nesta fase não está verificado.
+
+## Falha fechada nas verificações técnicas
+
+Motivo: o prompt diz que a falha de qualquer passo rejeita a versão. Se uma ferramenta estiver em falta, se o ClamAV não tiver base de assinaturas ou se a análise exceder o tempo limite, a versão é rejeitada. Nenhum APK passa por falta de verificação.
+
+## MobSF registado como não executado
+
+Motivo: a integração com o MobSF não está implementada. A versão segue para revisão com o registo explícito de que a análise estática não correu. A alternativa é bloquear toda a versão até a integração existir. Escolha minha, a confirmar.
+
+## Registo na Google por confirmar sem consulta
+
+Motivo: a resposta à pergunta 5 da fase 1 torna o registo condição de publicação. A Android Developer ID Status API não está ligada, porque o endereço e o formato do pedido não foram lidos na documentação oficial, e este ambiente não consegue abrir essas páginas. Sem consulta, o passo 9 fica por confirmar. O revisor confirma a prova de registo, e a aprovação fica bloqueada até essa confirmação.
+
+## Rotação de chave recusada
+
+Motivo: a fase 1 previa validar a rotação de chave nesta fase. Não a validei. Um APK com certificado diferente é recusado, sem excepção. Para aceitar rotação falta testar a linhagem de certificados (SigningCertificateLineage) com um APK rodado.
+
+## Versões aceites contam para o versionCode e para o pacote
+
+Motivo: o passo 6 fala em versão publicada. Comparo com todas as versões que passaram a análise e não foram rejeitadas, incluindo as que estão em revisão. Assim, duas versões com o mesmo código não avançam em paralelo. Interpretação minha, a confirmar.
+
+## Nome de pacote reservado só depois da análise
+
+Motivo: uma versão rejeitada não deve reservar o nome de pacote. Depois de aceite, o pacote fica ligado a essa app, e outra app da loja com o mesmo nome de pacote é recusada, mesmo que seja do mesmo programador.
+
+## aapt2 como ferramenta por omissão, aapt v1 nos testes deste ambiente
+
+Motivo: o prompt e a fase 1 pedem aapt2. Neste ambiente não há aapt2: não existe pacote oficial no Ubuntu, o Maven Central não o publica, e o maven.google.com redireciona para dl.google.com, que o proxy recusa. Os testes correm com o aapt v1 do Ubuntu (`ANGOAPPS_FERRAMENTA_AAPT=aapt`). A saída de `dump badging` tem o mesmo formato nas duas versões, mas o aapt2 não foi testado aqui.
+
+## Base de assinaturas do ClamAV criada para o teste
+
+Motivo: o ClamAV 1.5.5 foi instalado pelo Ubuntu, mas não tem base de assinaturas. O proxy recusa database.clamav.net, por isso o freshclam não descarrega a base. Os testes criam uma base .hdb mínima com a soma MD5 de um APK de teste. Em produção, a base vem do freshclam com acesso a um espelho interno, a definir na fase 7.
+
+## Armazenamento privado local
+
+Motivo: o prompt pede armazenamento compatível com S3 e ligações assinadas. Nesta fase o armazenamento é uma pasta privada, com nomes aleatórios, fora do repositório. As ligações assinadas entram com a app Android (fase 5). A troca por S3 fica para a fase 7.
+
+## Ficheiros recusados ficam guardados
+
+Motivo: a fase 1 não define prazo de conservação. Os APK recusados ficam no armazenamento privado. Falta decidir o prazo antes da produção.
+
+## Classificação etária provisória
+
+Motivo: a fase 1 pede a classificação etária, mas não define a escala. Usei 0, 6, 10, 12, 16 e 18. Escala a confirmar antes da publicação.
+
+## Ícone e capturas com validação mínima
+
+Motivo: o prompt não define dimensões. A validação aceita PNG, JPEG e WebP, até 4096 pixels de lado, e grava tudo em WebP. Os requisitos exactos ficam por definir.
+
+## Fila imediata fora de produção
+
+Motivo: em desenvolvimento e em teste, a tarefa Celery corre de forma imediata, sem Redis. Em produção, a aplicação exige ANGOAPPS_REDIS_URL e um worker Celery ligado a essa fila.

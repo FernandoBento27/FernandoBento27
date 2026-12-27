@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_totp",
     "contas",
     "auditoria",
+    "publicacao",
 ]
 
 MIDDLEWARE = [
@@ -127,3 +128,24 @@ CSRF_COOKIE_SECURE = PRODUCAO
 # A redirecção de HTTP para HTTPS e o cabeçalho X-Forwarded-Proto ficam no Nginx (fase 7).
 # O HSTS começa com uma hora. Aumentar só depois de o HTTPS estar testado em produção.
 SECURE_HSTS_SECONDS = 3600 if PRODUCAO else 0
+
+# Publicação e análise de APK (fase 3).
+ANGOAPPS_ARMAZENAMENTO = os.environ.get("ANGOAPPS_ARMAZENAMENTO", str(BASE_DIR / "armazenamento_privado"))
+ANGOAPPS_LIMITE_APK_MB = int(os.environ.get("ANGOAPPS_LIMITE_APK_MB", "200"))
+ANGOAPPS_FERRAMENTA_AAPT = os.environ.get("ANGOAPPS_FERRAMENTA_AAPT", "aapt2")
+ANGOAPPS_FERRAMENTA_APKSIGNER = os.environ.get("ANGOAPPS_FERRAMENTA_APKSIGNER", "apksigner")
+ANGOAPPS_FERRAMENTA_CLAMSCAN = os.environ.get("ANGOAPPS_FERRAMENTA_CLAMSCAN", "clamscan")
+ANGOAPPS_CLAMAV_BD = os.environ.get("ANGOAPPS_CLAMAV_BD", "")
+ANGOAPPS_TEMPO_LIMITE_FERRAMENTA_S = int(os.environ.get("ANGOAPPS_TEMPO_LIMITE_FERRAMENTA_S", "120"))
+# Chave da Android Developer ID Status API. Vazia significa que a consulta não está configurada.
+ANGOAPPS_GOOGLE_API_CHAVE = os.environ.get("ANGOAPPS_GOOGLE_API_CHAVE", "")
+
+# Fila de tarefas. Em produção, a análise corre num worker Celery ligado ao Redis.
+# Nos outros ambientes, a tarefa corre na própria requisição, sem Redis.
+if PRODUCAO and not _redis_url:
+    raise ImproperlyConfigured("Defina ANGOAPPS_REDIS_URL em produção: a análise de APK corre na fila.")
+CELERY_BROKER_URL = _redis_url or "memory://"
+CELERY_TASK_ALWAYS_EAGER = not PRODUCAO
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
