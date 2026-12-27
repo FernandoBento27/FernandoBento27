@@ -45,3 +45,43 @@ Motivo: indicado no prompt. A facturação electrónica de 1 de Janeiro de 2027 
 ## IVA sobre a comissão configurável
 
 Motivo: o prompt deixa a decisão ao contabilista. Até haver parecer, o valor fica em configuração e não no código.
+
+## Uma conta tem um só perfil efectivo
+
+Motivo: escolha deste projecto. Um programador não pode ter papel interno, para que quem revê uma app não seja também quem a publica. Uma conta interna também não compra, pela mesma razão de separação de funções. As regras estão em `contas/perfis.py` e os testes em `contas/tests/testes_perfis.py`.
+
+## Dois factores para a equipa interna e para programadores com apps pagas
+
+Motivo: escolha deste projecto. Estas contas aprovam apps, pagam programadores ou gerem utilizadores, e um acesso indevido causa prejuízo maior. O segundo factor é TOTP, com a biblioteca django-otp, porque é um padrão aberto aceite pelas aplicações de autenticação comuns.
+
+## Auditoria só de acréscimo, com bloqueio na base de dados
+
+Motivo: um registo de auditoria só prova alguma coisa se não puder ser alterado. Uma regra no Django não impede SQL directo, por isso a migração `0002_bloquear_alteracoes` cria um gatilho no PostgreSQL que recusa UPDATE e DELETE. O gatilho não impede TRUNCATE. A fase 7 decide se a conta da aplicação fica sem esse privilégio.
+
+## Actor da auditoria guardado como número e email, sem chave externa
+
+Motivo: um registo tem de sobreviver ao apagamento da conta que o gerou. Por isso o actor é guardado como texto e número, sem ligação a outra tabela.
+
+## Limites de tentativas na cache do Django
+
+Motivo: evita uma tabela extra e funciona com Redis em produção, que é partilhado entre processos. Em desenvolvimento a cache é local ao processo, por isso o limite só vale para um processo. A fase 7 confirma que produção usa Redis.
+
+## Palavra-passe com pelo menos 10 caracteres e validadores do Django
+
+Motivo: escolha deste projecto. Os validadores padrão do Django recusam palavras-passe comuns e palavras-passe iguais ao email.
+
+## Primeiro administrador por comando, sem convite pela API
+
+Motivo: não existe painel de administração nem envio de emails ainda. Um comando de linha de comandos evita uma conta de administrador criada por um pedido público. A palavra-passe vem de `ANGOAPPS_SENHA_ADMIN` ou é pedida no terminal, para não ficar no histórico do shell.
+
+## Registo revela se um email já existe
+
+Motivo: escolha de simplicidade, com um custo conhecido. Quem tenta registar um email consegue saber se a conta existe. O limite de 10 registos por hora e por endereço reduz essa pesquisa, mas não a impede. A alternativa é confirmar por email, o que depende do envio de emails, ainda por fazer.
+
+## Emails de tentativas falhadas na auditoria
+
+Motivo: permitem detectar ataques a uma conta. São dados pessoais, e o prazo de conservação ainda não está definido. Falta decidir esse prazo antes da produção, com o parecer da APD ou do advogado (pergunta 4 da fase 1).
+
+## IBAN validado só pelo formato
+
+Motivo: o formato angolano é AO seguido de 23 dígitos, com 25 caracteres no total. A validação não verifica o dígito de controlo, porque o algoritmo ainda não foi confirmado com o banco. Até essa confirmação, um IBAN com formato certo e dígitos errados passa.

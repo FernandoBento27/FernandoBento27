@@ -1,0 +1,6 @@
+# Identidade da marca. Alterar aqui não exige mudar código.
+# Nome provisório. Logótipo, cores e contactos ainda não estão definidos.
+nome = "AngoApps"
+nome_provisorio = true
+idioma = "pt-AO"
+fuso_horario = "Africa/Luanda"
