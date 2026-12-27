@@ -274,7 +274,7 @@ Uma rejeição fecha a versão. O programador submete outra versão, com version
 
 ### Publicação de uma versão
 
-A análise automática corre por esta ordem. A falha em qualquer passo rejeita a versão, com o motivo registado. O passo 9 dá apenas um estado de registo, e a decisão final cabe ao revisor.
+A análise automática corre por esta ordem. A falha em qualquer passo rejeita a versão, com o motivo registado. O passo 9 é obrigatório desde a resposta à pergunta 5: um pacote que não esteja registado na Google rejeita a versão.
 
 1. Confirmar o tipo real do ficheiro e o limite de 200 MB, configurável. Falha: rejeição automática.
 2. Validar a assinatura com apksigner. Extrair nome do pacote, versão, SDK e permissões com aapt2. Falha: rejeição automática.
@@ -284,9 +284,9 @@ A análise automática corre por esta ordem. A falha em qualquer passo rejeita a
 6. Recusar um versionCode igual ou inferior ao publicado.
 7. Procurar malware com ClamAV e fazer análise estática com MobSF. O VirusTotal fica desligado até haver plano comercial confirmado.
 8. Assinalar ao revisor as permissões sensíveis.
-9. Consultar a Android Developer ID Status API com o nome do pacote e a impressão digital. Se a resposta for REGISTERED, o estado fica verificado. Se for NOT_REGISTERED, o programador apresenta prova de registo e o revisor decide.
+9. Consultar a Android Developer ID Status API com o nome do pacote e a impressão digital. Se a resposta for REGISTERED, o estado fica verificado. Se for NOT_REGISTERED, a versão é rejeitada, com o motivo registado. O programador submete nova versão depois de o registo estar activo.
 
-Não confirmei se a loja pode usar a API sem condições adicionais. Se não puder, o passo 9 passa a pedir prova de registo, sem verificação automática.
+Não confirmei se a loja pode usar a API sem condições adicionais. Se não puder, a verificação passa a ser manual: o revisor confirma a prova de registo, e a versão só avança com essa confirmação.
 
 ### Compra e licença
 
@@ -355,14 +355,14 @@ O IVA sobre a comissão fica configurável até haver parecer do contabilista.
 
 | Risco | Efeito | Resposta prevista |
 |---|---|---|
-| A Google inclui Angola em 2027 e a loja ou os programadores não estão registados | APK não instalam em aparelhos certificados | Registo da loja como condição de publicação. Verificação automática na submissão. Ensaio mensal do estado dos programadores. Aplicações web como alternativa. |
+| A Google inclui Angola em 2027 e a loja ou os programadores não estão registados | APK não instalam em aparelhos certificados | Registo do pacote na Google como condição de publicação, decidido na pergunta 5. Verificação automática na submissão. Ensaio mensal do estado dos programadores. Aplicações web como alternativa. |
 | A loja recebe fundos de terceiros sem a licença exigida | Operação ilegal ou obrigada a parar | Parecer do BNA e do banco antes de programar a liquidação. Até lá, só pagamento por transferência com confirmação manual. |
 | A plataforma tem de liquidar IVA sobre o preço das vendas | O livro de movimentos e o preço mudam | Lançamentos de IVA separados e configuráveis. Parecer do contabilista. |
 | A taxa do GPO é alta, ou o canal não cobre MCX Express para esta loja | O preço mínimo das apps pagas sobe, ou os pagamentos falham | Pedir por escrito a tabela de taxas e as condições antes de publicar preços. |
 | Um APK aprovado é substituído por uma versão maliciosa | Dano aos utilizadores | Cada versão passa pela análise. O certificado tem de coincidir. Denúncias e suspensão imediata. |
 | Reembolso depois de o programador receber o valor | Saldo negativo | Os 7 dias de saldo pendente limitam o caso. O resto desconta-se no pagamento seguinte. |
 | Licença usada sem ligação depois de reembolso | Uso até 30 dias | Validade curta e revalidação. Limitação documentada e aceite. |
-| Dados pessoais guardados fora de Angola | Incumprimento da Lei n.º 22/11 | Pergunta 4 respondida antes da escolha do fornecedor de armazenamento. |
+| Dados pessoais guardados fora de Angola | Incumprimento da Lei n.º 22/11 | A resposta à pergunta 4 é necessária antes da escolha do fornecedor de armazenamento. |
 | Actualização sem confirmação não funciona em todos os aparelhos | Experiência desigual entre aparelhos | Testes em aparelhos reais e documentação do que cada versão do Android permite. |
 
 ## Dados em falta
@@ -381,13 +381,13 @@ Estes dados não estão nas fontes que consegui ler. Ao lado de cada um, indico 
 
 ## Perguntas em aberto
 
-São as cinco perguntas que mudam a arquitectura, a lei aplicável ou o dinheiro. Cada uma indica quem responde.
+São as cinco perguntas que mudam a arquitectura, a lei aplicável ou o dinheiro. A quinta foi respondida. Cada uma indica quem responde.
 
 1. Pode o banco repartir o pagamento na origem entre o programador e a loja, ou a loja precisa de licença para receber fundos de terceiros? A resposta muda o fluxo de dinheiro, o livro de movimentos e o momento em que a loja paga. Responde o banco parceiro e o BNA, com base na Lei n.º 40/20 e no Aviso n.º 2/22.
 2. Que entidade explora a loja, com que NIF e em que regime de IVA? A loja liquida IVA sobre o preço das vendas ou só sobre a comissão? A resposta muda os lançamentos de IVA, a obrigação de facturação e a escolha do banco. Responde o contabilista e, sobre o regime, a AGT.
 3. Que banco adere ao GPO, por iFrame ou por API, e qual é a taxa para pagamentos por MCX Express? A resposta muda a integração, o preço mínimo das apps pagas e a ordem de implementação. Responde o banco e a EMIS.
 4. Podem os documentos de identificação e os dados pessoais ficar em armazenamento fora de Angola? A resposta muda o fornecedor de armazenamento e a arquitectura. Responde a APD e um advogado angolano.
-5. A loja só publica APK de pacotes registados na Google? Aceita-se que o tipo APK fique sujeito a bloqueio em Angola se a Google a incluir em 2027, uma data que ainda não está publicada. A resposta muda o passo 9 da análise e a prioridade das aplicações web. Responde quem define o produto.
+5. Respondida em 27/12/2026: sim. A loja só publica APK de pacotes registados na Google. O passo 9 da análise passa a ser condição de publicação, e o tipo APK fica sujeito a bloqueio em Angola se a Google a incluir em 2027, data que ainda não está publicada.
 
 ## Como rever esta fase
 

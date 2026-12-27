@@ -28,7 +28,7 @@ Motivo: um APK só deve sair da loja depois de aprovado. Um endereço público p
 
 ## Verificação de registo com a Android Developer ID Status API
 
-Motivo: a API existe e responde REGISTERED ou NOT_REGISTERED. Não confirmei se a loja pode usá-la sem condições adicionais. Se não puder, a verificação passa a ser manual, com prova de registo.
+Motivo: a API existe e responde REGISTERED ou NOT_REGISTERED. Desde a resposta à pergunta 5 da fase 1, só se publicam APK de pacotes registados. Não confirmei se a loja pode usar a API sem condições adicionais. Se não puder, a verificação passa a ser manual: o revisor confirma a prova de registo antes de a versão avançar.
 
 ## BankTransferProvider antes do GpoProvider
 
